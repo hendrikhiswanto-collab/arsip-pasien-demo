@@ -20,7 +20,8 @@ Fitur pendukung di demo: tambah kunjungan, pasien baru, kontrol berikutnya (tab 
 2. Ketik `dewi`, `dedi kusuma` (contoh nama kembar bertanda PERLU CEK), atau `0000` di kolom cari.
 3. Ketuk nama pasien untuk membuka map dan riwayatnya.
 4. Tambah kunjungan, isi "Kontrol berikutnya", lalu cek tab **Jadwal**.
-5. Tombol **Reset demo** mengembalikan data awal. Perubahan hanya tersimpan di browser Anda.
+5. Tautan langsung: [`?q=dedi kusuma`](https://hendrikhiswanto-collab.github.io/arsip-pasien-demo/?q=dedi%20kusuma) (hasil cari), [`?rm=DEMO-030#riwayat`](https://hendrikhiswanto-collab.github.io/arsip-pasien-demo/?rm=DEMO-030#riwayat) (riwayat pasien), [`?v=jadwal`](https://hendrikhiswanto-collab.github.io/arsip-pasien-demo/?v=jadwal) (jadwal kontrol).
+6. Tombol **Reset demo** mengembalikan data awal. Perubahan hanya tersimpan di browser Anda.
 
 ## Alur
 ```mermaid

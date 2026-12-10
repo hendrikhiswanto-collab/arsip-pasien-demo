@@ -136,11 +136,16 @@ function renderMap(p){window.cur=p;
    <label>Catatan</label><input id="k_catatan">
    <label>Kontrol berikutnya</label><input type="date" id="k_next">
    <button class="btn" onclick="saveVisit()">Simpan kunjungan</button></div>
-  <h3>Riwayat (${p.visits.length} kunjungan)</h3>${vs}`}
+  <h3 id="riwayat" style="scroll-margin-top:118px">Riwayat (${p.visits.length} kunjungan)</h3>${vs}`}
 function saveInfo(){call('updatePatient',{rm:cur.rm,next:$('m_next').value,izin:$('m_izin').value},p=>{renderMap(p);toast('Tersimpan')})}
 function saveVisit(){const o={rm:cur.rm,tgl:$('k_tgl').value,jenis:$('k_jenis').value,keluhan:$('k_keluhan').value,tindakan:$('k_tindakan').value,progress:$('k_progress').value,catatan:$('k_catatan').value,next:$('k_next').value};
   if(!o.tgl)return toast('Tanggal wajib');call('addVisit',o,p=>{renderMap(p);toast('Kunjungan tersimpan')})}
 function savePatient(){const o={nama:$('p_nama').value.trim(),ttl:$('p_ttl').value,jk:$('p_jk').value,hp:$('p_hp').value,alamat:$('p_alamat').value,pekerjaan:$('p_pekerjaan').value,sumber:$('p_sumber').value,izin:$('p_izin').value};
   if(!o.nama)return toast('Nama wajib');call('addPatient',o,p=>{['p_nama','p_ttl','p_hp','p_alamat','p_pekerjaan','p_sumber'].forEach(i=>$(i).value='');show('map');renderMap(p);toast('Pasien baru '+p.rm)})}
 function loadJadwal(){$('jadwal').textContent='Memuat...';call('schedule',null,r=>{$('jadwal').innerHTML=r.length?r.map(p=>`<button class="item" onclick="openMap('${esc(p.rm)}')"><b>${fmt(p.next)} · ${esc(p.nama)}</b><span class="muted">${esc(p.rm)} · ${esc(p.hp||'tanpa HP')}</span></button>`).join(''):'Belum ada jadwal kontrol. Isi "Kontrol berikutnya" di map pasien.'})}
+// Tautan langsung (untuk panduan & screenshot): ?q=nama | ?rm=DEMO-030#riwayat | ?v=jadwal
+(()=>{const u=new URLSearchParams(location.search),q=u.get('q'),rm=u.get('rm'),v=u.get('v');
+  if(q){$('q').value=q;call('search',q,list)}
+  else if(rm){openMap(rm);if(location.hash==='#riwayat')setTimeout(()=>{const h=$('riwayat');if(h)h.scrollIntoView()},300)}
+  else if(v==='jadwal'||v==='baru')show(v)})();
 </script></body></html>
