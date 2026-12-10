@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>DEMO Arsip Pasien (data fiktif)</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f3f6f5;color:#1d2b27;font-size:15px}
+header{background:#1f6f5c;color:#fff;padding:12px 14px;position:sticky;top:0;z-index:5}
+header h1{font-size:17px;margin:0}header small{opacity:.8}
+nav{display:flex;gap:6px;margin-top:8px}nav button{flex:1;border:0;border-radius:8px;padding:8px;background:#2e8a73;color:#fff;font-weight:600}
+nav button.on{background:#fff;color:#1f6f5c}
+main{padding:12px;max-width:760px;margin:auto}
+input,select,textarea{width:100%;padding:10px;border:1px solid #c6d3cf;border-radius:8px;font:inherit;background:#fff}
+textarea{min-height:64px}label{display:block;font-size:12px;color:#55706a;margin:10px 0 3px}
+.card{background:#fff;border-radius:10px;padding:12px;margin:10px 0;box-shadow:0 1px 2px #0001}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.item{display:block;width:100%;text-align:left;border:0;background:#fff;border-radius:10px;padding:10px 12px;margin:6px 0;box-shadow:0 1px 2px #0001}
+.item b{display:block}.muted{color:#6b817b;font-size:13px}
+.tag{display:inline-block;font-size:11px;padding:2px 7px;border-radius:10px;background:#e6efec;margin-right:4px}
+.warn{background:#ffe699}
+.btn{border:0;border-radius:8px;padding:11px 14px;background:#1f6f5c;color:#fff;font-weight:600;width:100%;margin-top:12px}
+.btn.alt{background:#e6efec;color:#1f6f5c}
+.v{border-left:4px solid #1f6f5c}.v h4{margin:0 0 4px}.kv{margin:3px 0}.kv span{color:#6b817b;font-size:12px;display:block}
+details summary{cursor:pointer;color:#1f6f5c;font-size:13px;margin-top:6px}
+.hidden{display:none}#msg{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:#1d2b27;color:#fff;padding:9px 14px;border-radius:8px;display:none}
+.demo{background:#c0392b;color:#fff;text-align:center;font-size:13px;padding:6px 10px;font-weight:600}.demo button{background:#fff;color:#c0392b;border:0;border-radius:6px;padding:2px 8px;margin-left:6px;font-weight:600}
+</style></head>
+<body>
+<div class="demo">DEMO — semua data FIKTIF, bukan pasien nyata. Data tersimpan hanya di browser Anda. <button onclick="resetDemo()">Reset demo</button></div>
+<header><h1>Arsip Pasien Rehabonesia <span style="font-size:12px;background:#c0392b;padding:2px 6px;border-radius:6px">DEMO</span></h1><small id="who"></small>
+<nav><button data-v="cari" class="on">Cari</button><button data-v="baru">Pasien baru</button><button data-v="jadwal">Jadwal</button></nav></header>
+<main>
+<section id="v-cari">
+  <input id="q" placeholder="Ketik nama, No RM, atau No HP" autocomplete="off">
+  <p class="muted" style="margin:6px 0 0">Coba ketik: <b>dewi</b>, <b>dedi kusuma</b>, atau <b>0000</b></p>
+  <div id="hasil" class="muted" style="margin-top:8px">Minimal 2 huruf.</div>
+</section>
+<section id="v-map" class="hidden"></section>
+<section id="v-baru" class="hidden"><div class="card">
+  <label>Nama lengkap *</label><input id="p_nama">
+  <div class="row"><div><label>Tempat, tgl lahir</label><input id="p_ttl" placeholder="Jakarta, 12-03-1980"></div>
+  <div><label>Jenis kelamin</label><select id="p_jk"><option></option><option>Laki-laki</option><option>Perempuan</option></select></div></div>
+  <label>No HP</label><input id="p_hp" inputmode="tel">
+  <label>Alamat</label><input id="p_alamat">
+  <label>Pekerjaan</label><input id="p_pekerjaan">
+  <label>Sumber pasien (tahu dari mana)</label><input id="p_sumber" placeholder="TikTok, teman, Google...">
+  <label>Izin dihubungi untuk promo</label><select id="p_izin"><option>Belum ditanya</option><option>Ya</option><option>Tidak</option></select>
+  <button class="btn" onclick="savePatient()">Simpan & buka map</button></div>
+</section>
+<section id="v-jadwal" class="hidden"><div id="jadwal" class="muted">Memuat...</div></section>
+</main>
+<div id="msg"></div>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=d=>{const m=String(d||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?m[3]+'-'+m[2]+'-'+m[1]:esc(d)};
+const today=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+function toast(t){const m=$('msg');m.textContent=t;m.style.display='block';setTimeout(()=>m.style.display='none',2500)}
+
+// ===== Backend tiruan: menggantikan Code.gs (Google Sheets) dengan data fiktif di browser =====
+// Generator data FIKTIF (seed tetap) — tidak ada data pasien nyata.
+function genSeed(){let s=42;const r=()=>(s=(s*1103515245+12345)%2147483648)/2147483648;
+const pick=a=>a[Math.floor(r()*a.length)],ri=(a,b)=>a+Math.floor(r()*(b-a+1));
+const fm=["Budi","Agus","Dedi","Rudi","Hendra","Yusuf","Fajar","Rizky","Andi","Joko","Bambang","Teguh","Eko","Wahyu","Arif"],
+ff=["Siti","Dewi","Rina","Wulan","Ayu","Lestari","Maya","Indah","Fitri","Nur","Ratna","Sari","Yuni","Tari","Lina"],
+ln=["Santoso","Wibowo","Pratama","Saputra","Hidayat","Kusuma","Purnomo","Setiawan","Lubis","Siregar","Halim","Nugroho","Gunawan","Rahayu","Permata"],
+kota=["Jakarta","Bandung","Bekasi","Tangerang","Depok","Bogor","Semarang","Surabaya"],
+kerja=["Karyawan swasta","Ibu rumah tangga","Guru","Wiraswasta","Pensiunan","Mahasiswa","Sopir","PNS","Pedagang"],
+sumber=["Instagram","TikTok","Teman/keluarga","Google Maps","Pasien lama",""],jenis=["Rehabody","Rehabone","Rehabody","Rehabone + Rehabody"],
+kel=[["Nyeri punggung bawah","Punggung bawah, pinggul kiri","Nyeri berkurang, bisa membungkuk"],["Leher kaku, pusing","Leher, bahu kanan-kiri","Leher lebih ringan, pusing hilang"],
+["Bahu kanan sulit diangkat","Bahu kanan, lengan atas","Angkat tangan naik ~20 derajat"],["Lutut kiri nyeri saat naik tangga","Lutut kiri, paha depan","Naik tangga masih sedikit nyeri"],
+["Kesemutan tangan kanan","Leher, lengan kanan","Kesemutan berkurang"],["Pegal seluruh badan, susah tidur","Punggung atas, betis","Tidur lebih nyenyak"],
+["Nyeri tumit pagi hari","Telapak kaki, betis kiri","Langkah pertama pagi lebih ringan"],["Sakit kepala tegang","Kepala belakang, leher, bahu","Sakit kepala jarang muncul"],
+["Pinggang kaku setelah duduk lama","Pinggang, bokong kanan","Bisa duduk 1 jam tanpa kaku"]];
+const T=new Date(today+'T00:00:00Z'),add=(d,n)=>{const x=new Date(d);x.setUTCDate(x.getUTCDate()+n);return x},iso=d=>d.toISOString().slice(0,10);
+const P=[],V=[];
+for(let i=0;i<30;i++){const f=i%2===0,rm='DEMO-'+String(i+1).padStart(3,'0');
+ const nama=pick(f?ff:fm)+' '+pick(ln),lahir=String(ri(1,28)).padStart(2,'0')+'-'+String(ri(1,12)).padStart(2,'0')+'-'+ri(1955,2002);
+ const hp=r()<0.35?'':'0812-0000-'+(1000+i*37),nv=pick([1,1,2,3,3,4,5,6]),k=pick(kel);let d=add(T,-ri(20,900));const vis=[];
+ for(let n=0;n<nv;n++){vis.push({rm,tgl:iso(d),ke:n+1,jenis:pick(jenis),keluhan:n?'Kontrol: '+k[0].toLowerCase():k[0],tindakan:k[1],
+   progress:n?k[2]:'Terasa lebih ringan setelah terapi',riwayat:n?'':pick(['','Kolesterol (kata pasien)','Hipertensi (kata pasien)','','Pernah jatuh 2 th lalu']),
+   catatan:pick(['','Saran latihan peregangan di rumah','Kompres hangat malam hari','']),ref:''});d=add(d,ri(5,60));if(d>T)break}
+ const cek=(i===7||i===19)?'PERLU CEK':'OK';
+ P.push({rm,nama,ttl:pick(kota)+', '+lahir,jk:f?'Perempuan':'Laki-laki',hp,alamat:pick(kota)+' (alamat fiktif)',pekerjaan:pick(kerja),
+  pertama:vis[0].tgl,terakhir:vis[vis.length-1].tgl,jumlah:vis.length,status:cek,cek:cek==='OK'?'':'Nama mirip pasien lain, tanggal lahir berbeda',
+  next:r()<0.4?iso(add(T,ri(0,21))):'',izin:pick(['Belum ditanya','Belum ditanya','Ya','Tidak']),sumber:pick(sumber)});V.push(...vis)}
+return {P,V}}
+const KEY='arsip-demo-v2';
+let DB;try{DB=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(!DB||!DB.P)DB=genSeed();
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}}
+function resetDemo(){localStorage.removeItem(KEY);DB=genSeed();show('cari');$('q').value='';$('hasil').textContent='Minimal 2 huruf.';toast('Data demo dikembalikan')}
+const API={
+  whoami:()=>'pengguna demo (tanpa login)',
+  search(q){q=String(q||'').toLowerCase().trim();if(q.length<2)return[];const qd=q.replace(/\D/g,'');
+    return DB.P.filter(r=>(r.rm+' '+r.nama).toLowerCase().includes(q)||(qd.length>=4&&String(r.hp).replace(/\D/g,'').includes(qd)))
+      .map(r=>({rm:r.rm,nama:r.nama,hp:r.hp,last:r.terakhir,n:r.jumlah,cek:r.status})).sort((a,b)=>String(b.last).localeCompare(String(a.last))).slice(0,60)},
+  getPatient(rm){const p=DB.P.find(r=>r.rm===rm);if(!p)throw new Error('No RM tidak ditemukan: '+rm);
+    return {...p,visits:DB.V.filter(v=>v.rm===rm).map(v=>({...v})).sort((a,b)=>b.tgl.localeCompare(a.tgl))}},
+  addVisit(o){const p=DB.P.find(r=>r.rm===o.rm);if(!p)throw new Error('No RM tidak ditemukan');if(!o.tgl)throw new Error('Tanggal wajib diisi');
+    const n=DB.V.filter(v=>v.rm===o.rm).length+1;
+    DB.V.push({rm:o.rm,tgl:o.tgl,ke:n,jenis:o.jenis||'',keluhan:o.keluhan||'',tindakan:o.tindakan||'',progress:o.progress||'',catatan:o.catatan||'',riwayat:'',ref:''});
+    if(!p.terakhir||p.terakhir<o.tgl)p.terakhir=o.tgl;if(!p.pertama)p.pertama=o.tgl;p.jumlah=n;if(o.next)p.next=o.next;persist();return API.getPatient(o.rm)},
+  addPatient(o){if(!o.nama)throw new Error('Nama wajib diisi');let max=0;DB.P.forEach(r=>{const m=r.rm.match(/(\d+)$/);if(m)max=Math.max(max,+m[1])});
+    const rm='DEMO-'+String(max+1).padStart(3,'0');DB.P.push({rm,nama:o.nama,ttl:o.ttl||'',jk:o.jk||'',hp:o.hp||'',alamat:o.alamat||'',pekerjaan:o.pekerjaan||'',
+      pertama:'',terakhir:'',jumlah:0,status:'OK',cek:'',next:'',izin:o.izin||'Belum ditanya',sumber:o.sumber||''});persist();return API.getPatient(rm)},
+  updatePatient(o){const p=DB.P.find(r=>r.rm===o.rm);if(!p)throw new Error('No RM tidak ditemukan');
+    ['hp','alamat','pekerjaan','izin','sumber','next'].forEach(k=>{if(k in o)p[k]=o[k]});persist();return API.getPatient(o.rm)},
+  schedule(){return DB.P.filter(r=>r.next&&r.next>=today).map(r=>({rm:r.rm,nama:r.nama,hp:r.hp,next:r.next,last:r.terakhir})).sort((a,b)=>a.next.localeCompare(b.next))}
+};
+function call(fn,arg,ok){setTimeout(()=>{try{ok(API[fn](arg))}catch(e){toast('Gagal: '+e.message)}},120)}
+
+function show(v){['cari','map','baru','jadwal'].forEach(x=>$('v-'+x).classList.toggle('hidden',x!==v));
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v||(v==='map'&&b.dataset.v==='cari')));
+  if(v==='jadwal')loadJadwal();window.scrollTo(0,0)}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.v));
+call('whoami',null,e=>$('who').textContent='Masuk sebagai '+e);
+let t;$('q').oninput=()=>{clearTimeout(t);const q=$('q').value;if(q.trim().length<2){$('hasil').textContent='Minimal 2 huruf.';return}
+  $('hasil').textContent='Mencari...';t=setTimeout(()=>call('search',q,list),350)};
+function list(r){$('hasil').innerHTML=r.length?r.map(p=>`<button class="item ${p.cek==='PERLU CEK'?'warn':''}" onclick="openMap('${esc(p.rm)}')">
+  <b>${esc(p.nama)}</b><span class="muted">${esc(p.rm)} · ${esc(p.hp||'tanpa HP')} · terakhir ${fmt(p.last)} · ${esc(p.n)}x</span></button>`).join(''):'Tidak ditemukan. Pasien baru? Pakai tab "Pasien baru".'}
+function openMap(rm){show('map');$('v-map').innerHTML='<p class="muted">Membuka map...</p>';call('getPatient',rm,renderMap)}
+function kv(k,v){return v?`<div class="kv"><span>${k}</span>${esc(v)}</div>`:''}
+function renderMap(p){window.cur=p;
+  const vs=p.visits.map(v=>`<div class="card v"><h4>${fmt(v.tgl)} <span class="tag">ke-${esc(v.ke)}</span>${v.jenis?'<span class="tag">'+esc(v.jenis)+'</span>':''}</h4>
+   ${kv('Keluhan',v.keluhan)}${kv('Tindakan / area',v.tindakan)}${kv('Progress / hasil',v.progress)}${kv('Riwayat / diagnosa',v.riwayat)}${kv('Referensi',v.ref)}${kv('Catatan',v.catatan)}
+   ${v.cekv?'<div class="tag warn">'+esc(v.cekv)+'</div>':''}${v.asli?`<details><summary>Teks asli</summary><div class="muted">${esc(v.asli)}<br>${esc(v.sumber)}</div></details>`:''}</div>`).join('')||'<p class="muted">Belum ada kunjungan.</p>';
+  $('v-map').innerHTML=`<button class="btn alt" onclick="show('cari')">&larr; Kembali ke pencarian</button>
+  <div class="card"><div class="muted">${esc(p.rm)}</div><h2 style="margin:2px 0 6px">${esc(p.nama)}</h2>
+   ${p.status==='PERLU CEK'?'<div class="tag warn">PERLU CEK: '+esc(p.cek)+'</div>':''}
+   ${kv('Tempat, tgl lahir',p.ttl)}${kv('Jenis kelamin',p.jk)}${kv('No HP',p.hp)}${kv('Alamat',p.alamat)}${kv('Pekerjaan',p.pekerjaan)}${kv('Sumber pasien',p.sumber)}
+   <div class="row"><div><label>Kontrol berikutnya</label><input type="date" id="m_next" value="${esc(p.next)}"></div>
+   <div><label>Izin promo</label><select id="m_izin">${['Belum ditanya','Ya','Tidak'].map(o=>`<option ${o===p.izin?'selected':''}>${o}</option>`).join('')}</select></div></div>
+   <button class="btn alt" onclick="saveInfo()">Simpan jadwal & izin</button></div>
+  <div class="card"><h3 style="margin:0">+ Kunjungan baru</h3>
+   <div class="row"><div><label>Tanggal *</label><input type="date" id="k_tgl" value="${today}"></div><div><label>Jenis terapi</label><input id="k_jenis" placeholder="Rehabody / Rehabone"></div></div>
+   <label>Keluhan</label><textarea id="k_keluhan"></textarea>
+   <label>Tindakan / area</label><textarea id="k_tindakan"></textarea>
+   <label>Progress / hasil setelah terapi</label><textarea id="k_progress"></textarea>
+   <label>Catatan</label><input id="k_catatan">
+   <label>Kontrol berikutnya</label><input type="date" id="k_next">
+   <button class="btn" onclick="saveVisit()">Simpan kunjungan</button></div>
+  <h3>Riwayat (${p.visits.length} kunjungan)</h3>${vs}`}
+function saveInfo(){call('updatePatient',{rm:cur.rm,next:$('m_next').value,izin:$('m_izin').value},p=>{renderMap(p);toast('Tersimpan')})}
+function saveVisit(){const o={rm:cur.rm,tgl:$('k_tgl').value,jenis:$('k_jenis').value,keluhan:$('k_keluhan').value,tindakan:$('k_tindakan').value,progress:$('k_progress').value,catatan:$('k_catatan').value,next:$('k_next').value};
+  if(!o.tgl)return toast('Tanggal wajib');call('addVisit',o,p=>{renderMap(p);toast('Kunjungan tersimpan')})}
+function savePatient(){const o={nama:$('p_nama').value.trim(),ttl:$('p_ttl').value,jk:$('p_jk').value,hp:$('p_hp').value,alamat:$('p_alamat').value,pekerjaan:$('p_pekerjaan').value,sumber:$('p_sumber').value,izin:$('p_izin').value};
+  if(!o.nama)return toast('Nama wajib');call('addPatient',o,p=>{['p_nama','p_ttl','p_hp','p_alamat','p_pekerjaan','p_sumber'].forEach(i=>$(i).value='');show('map');renderMap(p);toast('Pasien baru '+p.rm)})}
+function loadJadwal(){$('jadwal').textContent='Memuat...';call('schedule',null,r=>{$('jadwal').innerHTML=r.length?r.map(p=>`<button class="item" onclick="openMap('${esc(p.rm)}')"><b>${fmt(p.next)} · ${esc(p.nama)}</b><span class="muted">${esc(p.rm)} · ${esc(p.hp||'tanpa HP')}</span></button>`).join(''):'Belum ada jadwal kontrol. Isi "Kontrol berikutnya" di map pasien.'})}
+</script></body></html>
