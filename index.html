@@ -12,7 +12,8 @@ textarea{min-height:64px}label{display:block;font-size:12px;color:#55706a;margin
 .card{background:#fff;border-radius:10px;padding:12px;margin:10px 0;box-shadow:0 1px 2px #0001}
 .row{display:flex;gap:8px}.row>*{flex:1}
 .item{display:block;width:100%;text-align:left;border:0;background:#fff;border-radius:10px;padding:10px 12px;margin:6px 0;box-shadow:0 1px 2px #0001}
-.item b{display:block}.muted{color:#6b817b;font-size:13px}
+.item b{display:block}
+.item .who{display:block;font-size:14px;margin:3px 0 2px}.tag.twin{background:#b03a2e;color:#fff;font-weight:600;vertical-align:middle;margin-left:4px}.muted{color:#6b817b;font-size:13px}
 .tag{display:inline-block;font-size:11px;padding:2px 7px;border-radius:10px;background:#e6efec;margin-right:4px}
 .warn{background:#ffe699}
 .btn{border:0;border-radius:8px;padding:11px 14px;background:#1f6f5c;color:#fff;font-weight:600;width:100%;margin-top:12px}
@@ -90,7 +91,7 @@ const API={
   whoami:()=>'pengguna demo (tanpa login)',
   search(q){q=String(q||'').toLowerCase().trim();if(q.length<2)return[];const qd=q.replace(/\D/g,'');
     return DB.P.filter(r=>(r.rm+' '+r.nama).toLowerCase().includes(q)||(qd.length>=4&&String(r.hp).replace(/\D/g,'').includes(qd)))
-      .map(r=>({rm:r.rm,nama:r.nama,hp:r.hp,last:r.terakhir,n:r.jumlah,cek:r.status})).sort((a,b)=>String(b.last).localeCompare(String(a.last))).slice(0,60)},
+      .map(r=>({rm:r.rm,nama:r.nama,ttl:r.ttl,hp:r.hp,last:r.terakhir,n:r.jumlah,cek:r.status})).sort((a,b)=>String(b.last).localeCompare(String(a.last))).slice(0,60)},
   getPatient(rm){const p=DB.P.find(r=>r.rm===rm);if(!p)throw new Error('No RM tidak ditemukan: '+rm);
     return {...p,visits:DB.V.filter(v=>v.rm===rm).map(v=>({...v})).sort((a,b)=>b.tgl.localeCompare(a.tgl))}},
   addVisit(o){const p=DB.P.find(r=>r.rm===o.rm);if(!p)throw new Error('No RM tidak ditemukan');if(!o.tgl)throw new Error('Tanggal wajib diisi');
@@ -102,7 +103,7 @@ const API={
       pertama:'',terakhir:'',jumlah:0,status:'OK',cek:'',next:'',izin:o.izin||'Belum ditanya',sumber:o.sumber||''});persist();return API.getPatient(rm)},
   updatePatient(o){const p=DB.P.find(r=>r.rm===o.rm);if(!p)throw new Error('No RM tidak ditemukan');
     ['hp','alamat','pekerjaan','izin','sumber','next'].forEach(k=>{if(k in o)p[k]=o[k]});persist();return API.getPatient(o.rm)},
-  schedule(){return DB.P.filter(r=>r.next&&r.next>=today).map(r=>({rm:r.rm,nama:r.nama,hp:r.hp,next:r.next,last:r.terakhir})).sort((a,b)=>a.next.localeCompare(b.next))}
+  schedule(){return DB.P.filter(r=>r.next&&r.next>=today).map(r=>({rm:r.rm,nama:r.nama,ttl:r.ttl,hp:r.hp,next:r.next,last:r.terakhir})).sort((a,b)=>a.next.localeCompare(b.next))}
 };
 function call(fn,arg,ok){setTimeout(()=>{try{ok(API[fn](arg))}catch(e){toast('Gagal: '+e.message)}},120)}
 
@@ -113,8 +114,15 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.
 call('whoami',null,e=>$('who').textContent='Masuk sebagai '+e);
 let t;$('q').oninput=()=>{clearTimeout(t);const q=$('q').value;if(q.trim().length<2){$('hasil').textContent='Minimal 2 huruf.';return}
   $('hasil').textContent='Mencari...';t=setTimeout(()=>call('search',q,list),350)};
-function list(r){$('hasil').innerHTML=r.length?r.map(p=>`<button class="item ${p.cek==='PERLU CEK'?'warn':''}" onclick="openMap('${esc(p.rm)}')">
-  <b>${esc(p.nama)}</b><span class="muted">${esc(p.rm)} · ${esc(p.hp||'tanpa HP')} · terakhir ${fmt(p.last)} · ${esc(p.n)}x</span></button>`).join(''):'Tidak ditemukan. Pasien baru? Pakai tab "Pasien baru".'}
+function umur(ttl){const m=String(ttl||'').match(/(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})/);if(!m)return'';
+  const b=new Date(+m[3],+m[2]-1,+m[1]),n=new Date();let u=n.getFullYear()-b.getFullYear();
+  if(n<new Date(n.getFullYear(),b.getMonth(),b.getDate()))u--;return u>0&&u<120?u+' th':''}
+function list(r){const c={},key=p=>String(p.nama||'').trim().toLowerCase().replace(/\s+/g,' ');r.forEach(p=>c[key(p)]=(c[key(p)]||0)+1);
+  $('hasil').innerHTML=r.length?r.map(p=>{const kembar=c[key(p)]>1,u=umur(p.ttl);
+  return `<button class="item ${p.cek==='PERLU CEK'?'warn':''}" onclick="openMap('${esc(p.rm)}')">
+  <b>${esc(p.nama)}${kembar?' <span class="tag twin">Nama sama, cek tgl lahir</span>':''}</b>
+  <span class="who">${p.ttl?'Lahir '+esc(p.ttl)+(u?' ('+u+')':''):'Tgl lahir belum dicatat'}</span>
+  <span class="muted">${esc(p.rm)} · ${esc(p.hp||'tanpa HP')} · ${esc(p.n)} kunjungan · terakhir ${fmt(p.last)}</span></button>`}).join(''):'Tidak ditemukan. Pasien baru? Pakai tab "Pasien baru".'}
 function openMap(rm){show('map');$('v-map').innerHTML='<p class="muted">Membuka map...</p>';call('getPatient',rm,renderMap)}
 function kv(k,v){return v?`<div class="kv"><span>${k}</span>${esc(v)}</div>`:''}
 function renderMap(p){window.cur=p;
