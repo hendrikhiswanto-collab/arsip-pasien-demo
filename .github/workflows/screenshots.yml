@@ -2,7 +2,7 @@ name: Screenshot demo
 on:
   workflow_dispatch:
   push:
-    paths: ['index.html']
+    paths: ['index.html', '.github/workflows/screenshots.yml']
 permissions:
   contents: write
 jobs:
@@ -22,6 +22,8 @@ jobs:
           const base='file://'+process.cwd()+'/index.html';
           for(const [n,u] of [['cari','?q=dedi%20kusuma'],['riwayat','?rm=DEMO-030#riwayat'],['jadwal','?v=jadwal']]){
             await p.goto(base+u);await p.waitForTimeout(1200);await p.screenshot({path:`docs/screenshot-${n}.png`});}
+          const h=await b.newPage({viewport:{width:360,height:800},deviceScaleFactor:2});
+          await h.goto(base+'?q=Dedi');await h.waitForTimeout(1200);await h.screenshot({path:'docs/sesudah-dedi-hp.png'});
           await b.close()})();
           JS
           node shot.js
